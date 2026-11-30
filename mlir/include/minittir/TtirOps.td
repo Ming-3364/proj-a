@@ -7,6 +7,7 @@
 include "TtirDialect.td"
 
 def Ttir_ProgramIdOp : Ttir_Op<"program_id", [Pure]> {
+  let hasVerifier = 1;
   let summary = "current program (CTA) id along an axis";
   let arguments = (ins I32Attr:$axis);
   let results = (outs I32:$result);
@@ -16,6 +17,7 @@ def Ttir_ProgramIdOp : Ttir_Op<"program_id", [Pure]> {
 // 语义：start 起、长度 size 的连续整数张量。
 // 用 SSA 的 start（而不是属性）是为了让 pid*BLOCK 能直接进来，省掉一次 broadcast。
 def Ttir_ArangeOp : Ttir_Op<"arange", [Pure]> {
+  let hasVerifier = 1;
   let summary = "tensor of consecutive i32 starting at %start";
   let arguments = (ins I32:$start, I32Attr:$size);
   let results = (outs AnyRankedTensor:$result);
@@ -23,6 +25,7 @@ def Ttir_ArangeOp : Ttir_Op<"arange", [Pure]> {
 }
 
 def Ttir_SplatOp : Ttir_Op<"splat", [Pure]> {
+  let hasVerifier = 1;
   let summary = "broadcast a scalar to a tensor";
   let arguments = (ins AnyType:$value);
   let results = (outs AnyRankedTensor:$result);
@@ -30,6 +33,7 @@ def Ttir_SplatOp : Ttir_Op<"splat", [Pure]> {
 }
 
 def Ttir_AddPtrOp : Ttir_Op<"addptr", [Pure]> {
+  let hasVerifier = 1;
   let summary = "base pointer + per-element offsets -> tensor of pointers";
   let arguments = (ins Ttir_Ptr:$base, AnyRankedTensor:$offsets);
   let results = (outs AnyRankedTensor:$result);
@@ -40,6 +44,7 @@ def Ttir_AddPtrOp : Ttir_Op<"addptr", [Pure]> {
 // mask 与 other 都做成必需：R1 的目标 kernel 总是带 mask，
 // 避免 Optional<> 带来的解析分支（少一处出错的地方）。
 def Ttir_LoadOp : Ttir_Op<"load", [Pure]> {
+  let hasVerifier = 1;
   let summary = "masked gather from a tensor of pointers";
   let arguments = (ins AnyRankedTensor:$ptrs, AnyRankedTensor:$mask, F64Attr:$other);
   let results = (outs AnyRankedTensor:$result);
@@ -47,6 +52,7 @@ def Ttir_LoadOp : Ttir_Op<"load", [Pure]> {
 }
 
 def Ttir_StoreOp : Ttir_Op<"store", [MemoryEffects<[MemWrite]>]> {
+  let hasVerifier = 1;
   let summary = "masked scatter to a tensor of pointers";
   let arguments = (ins AnyRankedTensor:$value, AnyRankedTensor:$ptrs, AnyRankedTensor:$mask);
   let assemblyFormat = "$value `,` $ptrs `,` $mask attr-dict `:` type($value) `,` type($ptrs) `,` type($mask)";
