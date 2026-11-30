@@ -109,6 +109,15 @@ module {
 
 已纳入回归：`tests/test_mlir_plugin.py`（没有 mlir-opt 时自动 skip）。
 
+## R1 新增的四个坑（把 TTIR 扩到 6 op + 1 类型时踩到）
+
+| # | 坑 | 现象 | 解法 |
+|---|---|---|---|
+| 5 | `useDefaultTypePrinterParser` 要求**类型与 dialect 同一次 tblgen** | 类型拆分到另一个 .td 后，dialect 生成的 parseType 不知道类型表 | 把 TypeDef 放进 `TtirDialect.td`，typedef 也从它生成 |
+| 6 | 每个 `.cpp.inc` 的 `GET_*` 只能展开一次，而 `addTypes<T>()` 需要**完整的 storage 类型** | `incomplete type 'PtrTypeStorage' used in type trait` | 三个 `.cpp.inc`（dialect/types/ops）放进**同一个 TU** 展开 |
+| 7 | 带属性的 op 会自动带 bytecode 接口 | `no member named 'BytecodeOpInterface'` | `#include "mlir/Bytecode/BytecodeOpInterface.h"` |
+| 8 | `assemblyFormat` 里每个操作数类型都必须可推导，标点要反引号 | `type of operand #1 is not buildable` / `expected literal, variable...` | 写 `type($mask)`；标点写成 `` `<` `` `` `,` `` `` `->` `` |
+
 ## 下一步
 
 1. 扩充 TTIR op 集合（`load/store/arange/const`），按 `docs/spec/language-subset.md`。

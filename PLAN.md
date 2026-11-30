@@ -179,7 +179,11 @@ S1 的闭环（每一步都已被验证）：
 `--load-dialect-plugin` 加载我们编的 `libminittir.dylib`，成功解析并打印 `ttir.add`。
 确认 out-of-tree 路线可行：**不需要构建 LLVM、不需要 CMake**（配方与四个坑见 `docs/notes/mlir-setup.md`）。
 
-下一步：S2-R（TTIR op 扩充 → `ttir-to-ttgir` pass → `ttgir-to-llvm`）。
+**R1 已完成（2026-11-30）**：TTIR 扩到 **1 个类型 + 6 个算子**（`!ttir.ptr<f32>`、`program_id`、
+`arange`、`splat`、`addptr`、`load`、`store`），并用它表达了一个**完整的 vector-add kernel**：
+`make -C mlir spike` 能解析并原样打印（含 mask / other / 指针张量）。已纳入回归。
+
+下一步：R2 —— `ttir-to-ttgir` pass（layout 与线程映射的诞生处）。
 **每步回退的代价**：S1~S3 任一步失败，只影响该步；S4 之后的失败才可能需要重排里程碑。
 
 ---

@@ -1,7 +1,9 @@
-"""MLIR 插件 spike 的回归测试。
+"""MLIR 插件回归：stock `mlir-opt` 能加载我们的方言，并解析/打印一个**完整 kernel**。
 
-守住一件事：stock `mlir-opt` 能加载我们 out-of-tree 的方言插件。
-这是整套 MLIR 方案的前提——它挂了，后面所有 dialect/pass 都无从谈起。
+守住两件事：
+  1. out-of-tree 插件机制可用（不需要构建 LLVM、不需要 CMake）；
+  2. TTIR 的表达力足够覆盖一个真实 Triton kernel 的骨架
+     （ptr 类型 / program_id / arange / splat / addptr / load / store）。
 
 不需要 GPU；需要 brew 的 llvm（含 mlir-opt）。没有就 skip。
 """
@@ -15,6 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MLIR = ROOT / "mlir"
+SAMPLE = MLIR / "tests" / "vector_add.ttir.mlir"
 
 
 def _mlir_opt() -> str:
@@ -25,25 +28,43 @@ def _mlir_opt() -> str:
     raise unittest.SkipTest("找不到 mlir-opt（brew install llvm 后可用）")
 
 
-def test_plugin_builds_and_loads():
+def _run_spike() -> str:
     opt = _mlir_opt()
     if not (MLIR / "Makefile").exists():
         raise unittest.SkipTest("mlir/ 目录不存在")
 
-    build = subprocess.run(
-        ["make", "-s", "all"], cwd=MLIR, capture_output=True, text=True
-    )
+    build = subprocess.run(["make", "-s", "all"], cwd=MLIR, capture_output=True, text=True)
     assert build.returncode == 0, f"插件构建失败:\n{build.stderr[-2000:]}"
 
     dylib = MLIR / "build" / "libminittir.dylib"
     assert dylib.exists(), "应有 build/libminittir.dylib"
 
     run = subprocess.run(
-        [opt, f"--load-dialect-plugin={dylib}", str(MLIR / "tests" / "spike.mlir")],
+        [opt, f"--load-dialect-plugin={dylib}", str(SAMPLE)],
         capture_output=True,
         text=True,
     )
-    assert run.returncode == 0, f"mlir-opt 加载失败:\n{run.stderr[-2000:]}"
-    assert "ttir.add" in run.stdout, run.stdout
-    # 方言解析成功意味着 ODS 的 assemblyFormat 生效
-    assert "tensor<16xf32>" in run.stdout
+    assert run.returncode == 0, f"mlir-opt 解析失败:\n{run.stderr[-2000:]}"
+    return run.stdout
+
+
+def test_plugin_loads_and_prints_custom_ops():
+    out = _run_spike()
+    # 自定义类型
+    assert "!ttir.ptr<f32>" in out
+    # 六个算子都出现
+    for op in ("ttir.program_id", "ttir.arange", "ttir.splat", "ttir.addptr",
+               "ttir.load", "ttir.store"):
+        assert op in out, f"缺少 {op}：\n{out}"
+    # 结构：3 个 addptr、2 个 load、1 个 store
+    assert out.count("ttir.addptr") == 3, out
+    assert out.count("ttir.load") == 2, out
+    assert out.count("ttir.store") == 1, out
+    # mask 来自 arith.cmpi（复用标准方言，而不是自己造）
+    assert "arith.cmpi slt" in out
+    assert "arith.addf" in out
+
+
+def test_roundtrip_is_stable():
+    """同一份 IR 打印两次应完全一致（否则 golden 测试没法做）。"""
+    assert _run_spike() == _run_spike()

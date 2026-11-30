@@ -111,13 +111,13 @@ proj-a/
 |---|---|
 | `minitriton/runtime/toolchain.py` | `.ll→.ptx→.cubin`，arch 显式参数，按架构分目录 |
 | `minitriton/runtime/launch.py` | ctypes + libcuda：句柄管理 + ABI 适配 + 错误翻译 |
-| `mlir/include/minittir/TtirOps.td` | 唯一事实源：`ttir` 方言 + 1 个 op `ttir.add` |
+| `mlir/include/minittir/TtirDialect.td` | 唯一事实源（一）：方言 + 指针类型 `!ttir.ptr<T>` |
+| `mlir/include/minittir/TtirOps.td` | 唯一事实源（二）：6 个算子 |
 | `mlir/include/minittir/{TtirDialect,TtirOps}.h` | 手写胶水：把 lmgen 的 `.inc` 按正确顺序 include |
-| `mlir/lib/TtirDialect.cpp` | 方言构造 + `addOperations<AddOp>` |
-| `mlir/lib/TtirOps.cpp` | 展开 op 的 C++ 定义（一个 TU 一次） |
+| `mlir/lib/TtirDialect.cpp` | 单 TU：方言 + 类型 + 算子的定义，`addOperations`/`addTypes` |
 | `mlir/lib/Plugin.cpp` | 导出 `mlirGetDialectPluginInfo`，让 stock mlir-opt 认识我们 |
 | `mlir/Makefile` | 4 次 tblgen + clang++ + `-undefined dynamic_lookup` |
-| `mlir/tests/spike.mlir` | 输入：`%0 = ttir.add %a, %b : tensor<16xf32>` |
+| `mlir/tests/vector_add.ttir.mlir` | 输入：一个**完整** vector-add kernel 的 TTIR |
 
 ### 执行世界（`scripts/` + `bench/` + `tests/fixtures/`）
 
@@ -167,7 +167,7 @@ proj-a/
 
 ```
 ① 前端           ░░░░░░░░░░   0%     ⬜ S2
-② TTIR 方言      ██░░░░░░░░  20%     1 个 op（add）
+② TTIR 方言      ██████░░░░  60%     1 类型 + 6 算子，可表达完整 vector-add
 ③ ttir→ttgir     ░░░░░░░░░░   0%     ⬜ R2
 ④ ttgir→llvm     ░░░░░░░░░░   0%     ⬜ R3
 ⑤ .ll→.ptx→cubin ██████████ 100%     ✅ S1

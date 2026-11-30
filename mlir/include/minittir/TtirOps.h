@@ -2,9 +2,11 @@
 #pragma once
 
 #include "minittir/TtirDialect.h"
+#include "minittir/TtirTypes.h"
 
 #include "mlir/IR/BuiltinTypes.h"
 #include "mlir/Interfaces/SideEffectInterfaces.h"
+#include "mlir/Bytecode/BytecodeOpInterface.h"
 #include "mlir/IR/OpImplementation.h"
 
 #define GET_OP_CLASSES
