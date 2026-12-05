@@ -15,7 +15,8 @@ INC      := -I$(LLVM)/include -Iinclude -Ibuild/inc
 
 GEN := build/inc/minittir
 LIB := build/libminittir.dylib
-SRCS := lib/TtirDialect.cpp lib/TtirVerifiers.cpp lib/TtgirDialect.cpp lib/Plugin.cpp
+SRCS := lib/TtirDialect.cpp lib/TtirVerifiers.cpp lib/TtgirDialect.cpp \
+        lib/TtirToTtgir.cpp lib/Plugin.cpp
 OBJS := $(patsubst lib/%.cpp,build/%.o,$(SRCS))
 
 TD_DIALECT := include/minittir/TtirDialect.td
@@ -27,7 +28,7 @@ INCS := $(GEN)/TtirDialect.h.inc $(GEN)/TtirDialect.cpp.inc \
         $(GEN)/TtgirDialect.h.inc $(GEN)/TtgirDialect.cpp.inc \
         $(GEN)/TtgirAttrs.h.inc $(GEN)/TtgirAttrs.cpp.inc
 
-.PHONY: all spike print-ir clean
+.PHONY: all spike convert print-ir clean
 
 all: $(LIB)
 
@@ -85,6 +86,10 @@ spike: $(LIB)
 	$(MLIROP) --load-dialect-plugin=$(LIB) tests/vector_add.ttir.mlir
 	@echo "--- TTGIR（布局属性）---"
 	$(MLIROP) --load-dialect-plugin=$(LIB) tests/vector_add.ttgir.mlir
+
+convert: $(LIB)
+	$(MLIROP) --load-dialect-plugin=$(LIB) --load-pass-plugin=$(LIB) \
+	  --pass-pipeline='builtin.module(func.func(ttir-to-ttgir))' tests/vector_add.ttir.mlir
 
 print-ir: $(LIB)
 	$(MLIROP) --load-dialect-plugin=$(LIB) tests/vector_add.ttir.mlir --mlir-print-op-generic

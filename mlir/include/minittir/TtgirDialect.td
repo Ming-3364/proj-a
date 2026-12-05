@@ -30,5 +30,6 @@ def BlockedEncodingAttr : Ttgir_Attr<"Blocked", "blocked"> {
       ArrayRefParameter<"unsigned">:$warpsPerCTA,
       ArrayRefParameter<"unsigned">:$order);
   let hasCustomAssemblyFormat = 1;
+  let genVerifyDecl = 1;
 }
 #endif // MINITTR_TTGIR_DIALECT

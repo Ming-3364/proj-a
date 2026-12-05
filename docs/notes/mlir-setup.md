@@ -128,6 +128,17 @@ module {
 
 最终语法：`#ttgir.blocked<[8], [32], [4], [0]>`（sizePerThread / threadsPerWarp / warpsPerCTA / order）。
 
+## R2-S3 新增的坑（写第一个 pass 时）
+
+| # | 坑 | 现象 | 解法 |
+|---|---|---|---|
+| 12 | 插件 pass **不能用快捷开关** | `Unknown command line argument '--ttir-to-ttgir'` | 用 `--pass-pipeline='builtin.module(func.func(ttir-to-ttgir))'` |
+| 13 | 方言是**按需加载**的 | `storage uniquer isn't initialized: the dialect was likely not loaded` | pass 开头 `ctx->getOrLoadDialect<TtgirDialect>()` |
+| 14 | pass 带 `Option<>` 成员时不可拷贝 | `call to implicitly-deleted copy constructor`（`PassRegistration<T>` 需要拷贝） | 先写死参数，或用 `Option` 之外的手段；R2 直接硬编码 numWarps=4 |
+
+另外一条经验：**SSA 值的类型由定义 op 拥有**，所以"给所有 tensor 挂编码"只需
+遍历每个 op 的 results 调 `setType()`，使用者立刻看到新类型——不需要改写使用者。
+
 ## 下一步
 
 1. 扩充 TTIR op 集合（`load/store/arange/const`），按 `docs/spec/language-subset.md`。

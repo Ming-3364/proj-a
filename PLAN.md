@@ -207,7 +207,15 @@ S1 的闭环（每一步都已被验证）：
 能挂在 builtin tensor 的 encoding 槽上并被 stock `mlir-opt` 解析/打印（`tensor<1024xi32, #ttgir.blocked<...>>`）。
 已纳入回归（41 passed）。
 
-下一步：R2-S2 分层校验（TTIR 不得带 encoding、TTGIR 必须带），然后 S3 写转换 pass。
+**R2-S2/S3 已完成（2026-12-05）**：
+
+- **S2**：`BlockedAttr::verify` —— rank 一致、`order` 是排列、各维非零（错例报错精确到 rank 数字）
+- **S3**：`ttir-to-ttgir` pass —— 给所有 shaped 类型挂 `#ttgir.blocked<[8], [32], [4], [0]>`；
+  入口断言"输入必须无编码"、出口断言"必须全有编码"；**op 一个不少**（布局是类型属性）
+- 实测：`make -C mlir convert` 输出的每个 tensor 都带编码；重复转换被拒绝
+- 坑：插件 pass 要走 `--pass-pipeline`；方言需 `getOrLoadDialect`；带 `Option` 的 pass 不可拷贝
+
+下一步：R3 —— TTGIR → LLVM。
 **每步回退的代价**：S1~S3 任一步失败，只影响该步；S4 之后的失败才可能需要重排里程碑。
 
 ---
