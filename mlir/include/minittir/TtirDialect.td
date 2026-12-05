@@ -29,5 +29,9 @@ def Ttir_PtrType : Ttir_Type<"Ptr", "ptr"> {
 }
 
 // 指针类型的类型约束，供 op 的 arguments 使用
-def Ttir_Ptr : Type<CPred<"::llvm::isa<::minittir::PtrType>($_self)">, "ttir pointer">;
+def Ttir_Ptr : 
+  Type<
+    CPred<"::llvm::isa<::minittir::PtrType>($_self)">, 
+    "ttir pointer"
+  >;
 #endif // MINITTR_TTIR_DIALECT
