@@ -16,5 +16,6 @@ extern "C" ::mlir::DialectPluginLibraryInfo mlirGetDialectPluginInfo() {
       /*registerDialectRegistryCallbacks=*/
       [](::mlir::DialectRegistry *registry) {
         registry->insert<::minittir::TtirDialect>();
-      }};
+      }
+    };
 }
