@@ -113,11 +113,13 @@ proj-a/
 | `minitriton/runtime/launch.py` | ctypes + libcuda：句柄管理 + ABI 适配 + 错误翻译 |
 | `mlir/include/minittir/TtirDialect.td` | 唯一事实源（一）：方言 + 指针类型 `!ttir.ptr<T>` |
 | `mlir/include/minittir/TtirOps.td` | 唯一事实源（二）：6 个算子 |
+| `mlir/include/minittir/TtgirDialect.td` | 唯一事实源（三）：`ttgir` 方言 + `#ttgir.blocked` 布局属性 |
 | `mlir/include/minittir/{TtirDialect,TtirOps}.h` | 手写胶水：把 lmgen 的 `.inc` 按正确顺序 include |
 | `mlir/lib/TtirDialect.cpp` | 单 TU：方言 + 类型 + 算子的定义，`addOperations`/`addTypes` |
 | `mlir/lib/Plugin.cpp` | 导出 `mlirGetDialectPluginInfo`，让 stock mlir-opt 认识我们 |
 | `mlir/Makefile` | 4 次 tblgen + clang++ + `-undefined dynamic_lookup` |
 | `mlir/tests/vector_add.ttir.mlir` | 输入：一个**完整** vector-add kernel 的 TTIR |
+| `mlir/tests/vector_add.ttgir.mlir` | 同一份 IR，但张量带 `#ttgir.blocked` 编码 |
 
 ### 执行世界（`scripts/` + `bench/` + `tests/fixtures/`）
 

@@ -65,6 +65,20 @@ def test_plugin_loads_and_prints_custom_ops():
     assert "arith.addf" in out
 
 
+def test_ttgir_layout_encoding_roundtrips():
+    """TTGIR 的验收点：布局属性挂在 builtin tensor 的 encoding 槽上，能往返。"""
+    opt = _mlir_opt()
+    subprocess.run(["make", "-s", "all"], cwd=MLIR, capture_output=True, text=True, check=True)
+    dylib = MLIR / "build" / "libminittir.dylib"
+    sample = MLIR / "tests" / "vector_add.ttgir.mlir"
+    r = subprocess.run([opt, f"--load-dialect-plugin={dylib}", str(sample)],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr[-1500:]
+    assert "#ttgir.blocked<[8], [32], [4], [0]>" in r.stdout, r.stdout
+    # 布局必须出现在类型里（encoding 槽），而不是作为独立 op
+    assert "tensor<1024xi32, #ttgir.blocked" in r.stdout
+
+
 def test_roundtrip_is_stable():
     """同一份 IR 打印两次应完全一致（否则 golden 测试没法做）。"""
     assert _run_spike() == _run_spike()

@@ -15,14 +15,17 @@ INC      := -I$(LLVM)/include -Iinclude -Ibuild/inc
 
 GEN := build/inc/minittir
 LIB := build/libminittir.dylib
-SRCS := lib/TtirDialect.cpp lib/TtirVerifiers.cpp lib/Plugin.cpp
+SRCS := lib/TtirDialect.cpp lib/TtirVerifiers.cpp lib/TtgirDialect.cpp lib/Plugin.cpp
 OBJS := $(patsubst lib/%.cpp,build/%.o,$(SRCS))
 
 TD_DIALECT := include/minittir/TtirDialect.td
 TD_OPS     := include/minittir/TtirOps.td
+TD_TTGIR   := include/minittir/TtgirDialect.td
 INCS := $(GEN)/TtirDialect.h.inc $(GEN)/TtirDialect.cpp.inc \
         $(GEN)/TtirOps.h.inc $(GEN)/TtirOps.cpp.inc \
-        $(GEN)/TtirTypes.h.inc $(GEN)/TtirTypes.cpp.inc
+        $(GEN)/TtirTypes.h.inc $(GEN)/TtirTypes.cpp.inc \
+        $(GEN)/TtgirDialect.h.inc $(GEN)/TtgirDialect.cpp.inc \
+        $(GEN)/TtgirAttrs.h.inc $(GEN)/TtgirAttrs.cpp.inc
 
 .PHONY: all spike print-ir clean
 
@@ -53,6 +56,22 @@ $(GEN)/TtirTypes.cpp.inc: $(TD_DIALECT)
 	@mkdir -p $(GEN)
 	$(TBLGEN) -gen-typedef-defs $(TD_DIALECT) $(TDINC) -o $@
 
+$(GEN)/TtgirDialect.h.inc: $(TD_TTGIR)
+	@mkdir -p $(GEN)
+	$(TBLGEN) -gen-dialect-decls $< $(TDINC) -o $@
+
+$(GEN)/TtgirDialect.cpp.inc: $(TD_TTGIR)
+	@mkdir -p $(GEN)
+	$(TBLGEN) -gen-dialect-defs $< $(TDINC) -o $@
+
+$(GEN)/TtgirAttrs.h.inc: $(TD_TTGIR)
+	@mkdir -p $(GEN)
+	$(TBLGEN) -gen-attrdef-decls $< $(TDINC) -o $@
+
+$(GEN)/TtgirAttrs.cpp.inc: $(TD_TTGIR)
+	@mkdir -p $(GEN)
+	$(TBLGEN) -gen-attrdef-defs $< $(TDINC) -o $@
+
 # ---- 编译与链接 ----
 build/%.o: lib/%.cpp $(INCS)
 	@mkdir -p build
@@ -64,6 +83,8 @@ $(LIB): $(OBJS)
 # ---- 验收 ----
 spike: $(LIB)
 	$(MLIROP) --load-dialect-plugin=$(LIB) tests/vector_add.ttir.mlir
+	@echo "--- TTGIR（布局属性）---"
+	$(MLIROP) --load-dialect-plugin=$(LIB) tests/vector_add.ttgir.mlir
 
 print-ir: $(LIB)
 	$(MLIROP) --load-dialect-plugin=$(LIB) tests/vector_add.ttir.mlir --mlir-print-op-generic

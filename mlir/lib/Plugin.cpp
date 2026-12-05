@@ -3,6 +3,7 @@
 // 这是 out-of-tree 方案的关键：我们不构建自己的 driver，而是把
 // libminittir.dylib 通过 --load-dialect-plugin / --load-pass-plugin 注入宿主。
 #include "minittir/TtirDialect.h"
+#include "minittir/TtgirDialect.h"
 
 #include "mlir/IR/DialectRegistry.h"
 #include "mlir/Tools/Plugins/DialectPlugin.h"
@@ -15,7 +16,7 @@ extern "C" ::mlir::DialectPluginLibraryInfo mlirGetDialectPluginInfo() {
       /*pluginVersion=*/"0.1.0",
       /*registerDialectRegistryCallbacks=*/
       [](::mlir::DialectRegistry *registry) {
-        registry->insert<::minittir::TtirDialect>();
+        registry->insert<::minittir::TtirDialect, ::minittir::ttgir::TtgirDialect>();
       }
     };
 }

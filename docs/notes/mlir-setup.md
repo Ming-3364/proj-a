@@ -118,6 +118,16 @@ module {
 | 7 | 带属性的 op 会自动带 bytecode 接口 | `no member named 'BytecodeOpInterface'` | `#include "mlir/Bytecode/BytecodeOpInterface.h"` |
 | 8 | `assemblyFormat` 里每个操作数类型都必须可推导，标点要反引号 | `type of operand #1 is not buildable` / `expected literal, variable...` | 写 `type($mask)`；标点写成 `` `<` `` `` `,` `` `` `->` `` |
 
+## R2-S1 新增的坑（定义布局属性时）
+
+| # | 坑 | 现象 | 解法 |
+|---|---|---|---|
+| 9 | `ArrayRefParameter` 的**自动** assemblyFormat 解析器只吃单值 | `expected integer value`（遇到 `[`） | 用 `hasCustomAssemblyFormat = 1` 手写 parse/print |
+| 10 | 手写 `parseOptionalRSquare()` 的语义容易搞反 | `expected ','`（实际停在 `[` 后面一个字符） | **不要手搓列表**，用 `AsmParser::parseCommaSeparatedList(Delimiter::Square, ...)` |
+| 11 | `DenseI64ArrayAttr` 是**约束**不是参数类型 | `Missing cppType field in Attribute/Type parameter` | 参数用 `ArrayRefParameter<"unsigned">`，别用 `DenseI64ArrayAttr` |
+
+最终语法：`#ttgir.blocked<[8], [32], [4], [0]>`（sizePerThread / threadsPerWarp / warpsPerCTA / order）。
+
 ## 下一步
 
 1. 扩充 TTIR op 集合（`load/store/arange/const`），按 `docs/spec/language-subset.md`。

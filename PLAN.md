@@ -203,7 +203,11 @@ S1 的闭环（每一步都已被验证）：
 `arange`、`splat`、`addptr`、`load`、`store`），并用它表达了一个**完整的 vector-add kernel**：
 `make -C mlir spike` 能解析并原样打印（含 mask / other / 指针张量）。已纳入回归。
 
-下一步：R2 —— `ttir-to-ttgir` pass（layout 与线程映射的诞生处）。
+**R2-S1 已完成（2026-12-05）**：`ttgir` 方言 + `#ttgir.blocked<[8], [32], [4], [0]>` 布局属性，
+能挂在 builtin tensor 的 encoding 槽上并被 stock `mlir-opt` 解析/打印（`tensor<1024xi32, #ttgir.blocked<...>>`）。
+已纳入回归（41 passed）。
+
+下一步：R2-S2 分层校验（TTIR 不得带 encoding、TTGIR 必须带），然后 S3 写转换 pass。
 **每步回退的代价**：S1~S3 任一步失败，只影响该步；S4 之后的失败才可能需要重排里程碑。
 
 ---
